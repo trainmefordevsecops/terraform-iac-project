@@ -32,12 +32,24 @@ pipeline {
         sh 'terraform plan -out=tfplan'
       }
     }
-
-    stage('Terraform Apply') {
+    stage('Checkov Scan') {
       steps {
-        sh 'terraform destroy -auto-approve'
+        sh '''
+          docker run --rm \
+            -v "${WORKSPACE}:/tf" \
+            -w /tf \
+            bridgecrew/checkov \
+            -d /tf \
+            --soft-fail
+        '''
       }
     }
+
+#    stage('Terraform Apply') {
+#      steps {
+#        sh 'terraform destroy -auto-approve'
+#      }
+#    }
   }
 }
 
