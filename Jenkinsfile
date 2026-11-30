@@ -45,11 +45,11 @@ pipeline {
       }
     }
 
-#    stage('Terraform Apply') {
-#      steps {
-#        sh 'terraform destroy -auto-approve'
-#      }
-#    }
+//    stage('Terraform Apply') {
+//     steps {
+//        sh 'terraform destroy -auto-approve'
+//     }
+//   }
   }
 }
 
