@@ -36,6 +36,7 @@ pipeline {
     stage('Checkov Scan') {
       steps {
         sh '''
+          rm -rf "${WORKSPACE}/checkov-reports"
           mkdir -p "${WORKSPACE}/checkov-reports"
 
           docker run --rm \
@@ -46,21 +47,27 @@ pipeline {
             --soft-fail \
             -o cli \
             -o junitxml \
-            --output-file-path /tf/checkov-reports/checkov.xml
+            --output-file-path /tf/checkov-reports
         '''
 
         script {
-          def xmlFile = "${WORKSPACE}/checkov-reports/checkov.xml"
           def failedCount = sh(
             script: """
               python3 -c '
-import xml.etree.ElementTree as ET
-root = ET.parse("${xmlFile}").getroot()
+import glob, xml.etree.ElementTree as ET
+
+files = glob.glob("${WORKSPACE}/checkov-reports/*.xml")
+if not files:
+    raise FileNotFoundError("No Checkov XML report generated in checkov-reports/")
+
+xml_path = files[0]
+root = ET.parse(xml_path).getroot()
 suites = [root] if root.tag == "testsuite" else root.findall(".//testsuite")
 total_failed = sum(int(s.attrib.get("failures", 0)) for s in suites)
 total_tests  = sum(int(s.attrib.get("tests", 0)) for s in suites)
 total_skip   = sum(int(s.attrib.get("skipped", 0)) for s in suites)
 total_passed = total_tests - total_failed - total_skip
+print(f"Report file: {xml_path}")
 print(f"Checkov Summary -> Passed: {total_passed}, Failed: {total_failed}, Skipped: {total_skip}, Total: {total_tests}")
 print(total_failed)
 ' | tail -n 1
@@ -77,7 +84,7 @@ print(total_failed)
       }
       post {
         always {
-          junit allowEmptyResults: true, testResults: 'checkov-reports/checkov.xml'
+          junit allowEmptyResults: true, testResults: 'checkov-reports/*.xml'
           archiveArtifacts artifacts: 'checkov-reports/**', allowEmptyArchive: true
         }
       }
