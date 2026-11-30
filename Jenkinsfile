@@ -1,5 +1,5 @@
 pipeline {
-  agent { label 'aws-agent' }
+  agent { label 'mac-machine' }
 
   environment {
     AWS_ACCESS_KEY_ID     = credentials('aws-access-key-id')
